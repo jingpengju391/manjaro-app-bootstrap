@@ -1,0 +1,4 @@
+#!/bin/sh
+export APPDIR="$HOME/Applications/QQ"
+export APPIMAGE="$HOME/Applications/QQ.AppImage"
+exec "$APPDIR/AppRun" "$@"

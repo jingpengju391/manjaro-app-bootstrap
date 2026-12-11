@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, text=True)
+
+
+def bus_data(*args):
+    reply = run('busctl', '--user', '--timeout=1s', '--json=short', *args)
+    if reply.returncode == 0:
+        return json.loads(reply.stdout)['data']
+    return None
+
+
+# The window manager's stacking list includes minimized windows and excludes
+# Electron's unmanaged helper windows.
+active = run('xdotool', 'getactivewindow').stdout.strip()
+stack = run('xprop', '-root', '_NET_CLIENT_LIST_STACKING').stdout
+for window in reversed(re.findall(r'0x[0-9a-f]+', stack)):
+    properties = run('xprop', '-id', window, 'WM_CLASS', '_NET_WM_WINDOW_TYPE').stdout
+    if '"qq", "qq"' not in properties.lower() or '_NET_WM_WINDOW_TYPE_NORMAL' not in properties:
+        continue
+    if str(int(window, 16)) == active:
+        raise SystemExit(run('xdotool', 'windowquit', window).returncode)
+    if run('xdotool', 'windowactivate', window).returncode == 0:
+        raise SystemExit(0)
+
+# A window hidden to the tray may disappear from the stacking list. Use the
+# running QQ process's registered tray item to bring it back.
+items = bus_data('get-property', 'org.kde.StatusNotifierWatcher', '/StatusNotifierWatcher',
+                 'org.kde.StatusNotifierWatcher', 'RegisteredStatusNotifierItems') or []
+qq_executable = Path.home() / 'Applications' / 'QQ' / 'qq'
+for item in items:
+    service, path = item.split('/', 1)
+    connection_pids = bus_data('call', 'org.freedesktop.DBus', '/org/freedesktop/DBus',
+                               'org.freedesktop.DBus', 'GetConnectionUnixProcessID', 's', service)
+    if not connection_pids:
+        continue
+    pid, = connection_pids
+    if os.path.realpath(f'/proc/{pid}/exe') != str(qq_executable):
+        continue
+    activation = run('busctl', '--user', '--timeout=1s', 'call', service, '/' + path,
+                     'org.kde.StatusNotifierItem', 'Activate', 'ii', '0', '0')
+    raise SystemExit(activation.returncode)
+
+# Keep repeated keypresses from starting another QQ while it opens its window.
+lock = Path(os.environ['XDG_RUNTIME_DIR']) / 'qq-shortcut.lock'
+launcher = Path.home() / '.local' / 'bin' / 'qq'
+os.execv('/usr/bin/flock', ('flock', '--nonblock', '--close', str(lock), str(launcher)))

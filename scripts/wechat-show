@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+import re
+import subprocess
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, text=True)
+
+
+active = run('xdotool', 'getactivewindow').stdout.strip()
+stack = run('xprop', '-root', '_NET_CLIENT_LIST_STACKING').stdout
+for window in reversed(re.findall(r'0x[0-9a-f]+', stack)):
+    properties = run('xprop', '-id', window, 'WM_CLASS', '_NET_WM_WINDOW_TYPE').stdout
+    if '"wechat", "wechat"' not in properties.lower() or '_NET_WM_WINDOW_TYPE_NORMAL' not in properties:
+        continue
+    if str(int(window, 16)) == active:
+        raise SystemExit(run('xdotool', 'windowquit', window).returncode)
+    if run('xdotool', 'windowactivate', window).returncode == 0:
+        raise SystemExit(0)
+
+result = run('busctl', '--user', 'list', '--no-pager', '--no-legend')
+result.check_returncode()
+for line in result.stdout.splitlines():
+    fields = line.split()
+    if len(fields) < 3 or 'StatusNotifierItem-' not in fields[0] or fields[2] != 'wechat':
+        continue
+    activated = run('busctl', '--user', 'call', fields[0], '/StatusNotifierItem',
+                    'org.kde.StatusNotifierItem', 'Activate', 'ii', '0', '0')
+    if activated.returncode == 0:
+        raise SystemExit(0)
+subprocess.run(['gtk-launch', 'wechat'], check=True)
