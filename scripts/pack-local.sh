@@ -2,8 +2,9 @@
 set -Eeuo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 assets="$project_dir/assets"
-apps=(chrome clash-party vscode typora termius chatgpt)
-sources=(/opt/google/chrome '/opt/Clash Party' /usr/share/code "$HOME/Applications/typora" "$HOME/.local/opt/termius-zh" /opt/chatgpt)
+apps=(chrome clash-party clash-club vscode typora termius chatgpt)
+clash_club_source="${CLASH_CLUB_SOURCE:-$HOME/Documents/workspaces/clash-club-nsh/dist/native/Clash Club}"
+sources=(/opt/google/chrome '/opt/Clash Party' "$clash_club_source" /usr/share/code "$HOME/Applications/typora" "$HOME/.local/opt/termius-zh" /opt/chatgpt)
 wechat_source="$HOME/Applications/WeChatLinux_x86_64.AppImage"
 qq_source="$HOME/Applications/QQ.AppImage"
 [[ -f "$wechat_source" ]] || { printf 'Missing source: %s\n' "$wechat_source" >&2; exit 1; }
@@ -32,8 +33,9 @@ mv "$assets/config.tar.gz.tmp" "$assets/config.tar.gz"
   printf 'Snapshot: %s\nArchitecture: %s\n' "$(date -Iseconds)" "$(uname -m)"
   pacman -Q fcitx5 google-chrome mihomo-party visual-studio-code-bin termius
   printf 'Termius program: %s/.local/opt/termius-zh\nChatGPT program: /opt/chatgpt\n' "$HOME"
+  printf 'Clash Club program: %s\n' "$clash_club_source"
   printf 'WeChat program: %s\n' "$wechat_source"
   printf 'QQ program: %s\n' "$qq_source"
 } > "$assets/manifest.txt"
-(cd "$assets" && sha256sum chrome.tar.gz clash-party.tar.gz vscode.tar.gz typora.tar.gz termius.tar.gz chatgpt.tar.gz config.tar.gz WeChatLinux_x86_64.AppImage QQ.AppImage manifest.txt > SHA256SUMS)
+(cd "$assets" && sha256sum chrome.tar.gz clash-party.tar.gz clash-club.tar.gz vscode.tar.gz typora.tar.gz termius.tar.gz chatgpt.tar.gz config.tar.gz WeChatLinux_x86_64.AppImage QQ.AppImage manifest.txt > SHA256SUMS)
 printf 'Bundle ready: %s\n' "$project_dir"
