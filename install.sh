@@ -4,16 +4,19 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$project_dir/scripts/apps.sh"
 source "$project_dir/scripts/menu.sh"
 source "$project_dir/scripts/clash-club.sh"
+source "$project_dir/scripts/vscode.sh"
 
 usage() {
   cat <<'HELP'
 用法：bash install.sh [--list | --check | --repair-menu | --wechat-only | --qq-only]
+                     [--repair-vscode-transparency]
                      [--clash-club-only | --diagnose-clash-club]
                      [--disable ID,ID] [--enable ID,ID]
 默认安装所有启用的软件。修改 disabled-apps.txt 可长期禁用，命令行选项只影响本次运行。
 --list         查看软件 ID 和启用状态
 --check        仅检查启用项的安装包
 --repair-menu  仅重建已安装应用的菜单入口，不安装软件
+--repair-vscode-transparency  修复项目已安装的 VS Code 透明运行时路径
 --clash-club-only      只安装或更新 Clash Club，可与 --check 一起使用
 --diagnose-clash-club  检查已安装的 Concord 和 TUN 权限，不修改系统
 HELP
@@ -26,7 +29,7 @@ while (( $# )); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --clash-club-only) clash_club_only=1 ;;
-    --list|--check|--repair-menu|--wechat-only|--qq-only|--diagnose-clash-club)
+    --list|--check|--repair-menu|--repair-vscode-transparency|--wechat-only|--qq-only|--diagnose-clash-club)
       [[ $mode == install ]] || die '一次只能选择一种运行模式。'
       mode="${1#--}" ;;
     --disable|--enable)
@@ -49,6 +52,11 @@ if [[ $mode != check ]]; then
   [[ $EUID -ne 0 ]] || die 'Run as your desktop user, without sudo.'
 fi
 if [[ $mode == repair-menu ]]; then repair_menu; exit 0; fi
+if [[ $mode == repair-vscode-transparency ]]; then
+  enabled vscode || die 'vscode 已禁用，添加 --enable vscode 可临时启用。'
+  repair_vscode_transparency
+  exit 0
+fi
 
 assets="$project_dir/assets"
 check_bundle() (
@@ -84,6 +92,7 @@ if (( ! clash_club_only )); then
   select_assets
   check_bundle "${bundle_files[@]}"
   if enabled clash-club; then check_clash_club_package "$assets/$clash_club_package"; fi
+  if enabled vscode; then check_vscode_transparency_bundle "$assets/vscode.tar.gz" "$assets/config.tar.gz"; fi
   for app in "${archives[@]}"; do
     enabled "$app" || continue
     archive="$assets/$app.tar.gz"
@@ -138,6 +147,7 @@ for app in "${archives[@]}"; do
   if sudo test -e "$target"; then sudo mv -- "$target" "$target.backup-$stamp"; fi
   sudo mkdir -p "$target"
   sudo tar --no-same-owner --same-permissions -xzf "$assets/$app.tar.gz" -C "$target"
+  if [[ $app == vscode ]]; then repair_vscode_transparency; fi
   if sudo test -f "$target/chrome-sandbox"; then sudo chmod 4755 "$target/chrome-sandbox"; fi
   write_launcher "$app"
   wrapper="$HOME/.local/bin/${commands[$app]}"

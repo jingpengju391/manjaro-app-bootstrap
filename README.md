@@ -65,6 +65,18 @@ bash install.sh --qq-only
 
 大部分程序安装至 `/opt/manjaro-app-bootstrap/`，并生成用户菜单入口和 `~/.local/bin` 命令。这些程序不登记为 pacman 包。菜单入口复用应用的标准 desktop 文件名，以用户入口覆盖同 ID 的系统菜单项，避免重复显示。快照更新需要在源电脑重新打包再迁移。ChatGPT 沿用本机版本，未确认其发行来源。
 
+### VS Code 透明效果
+
+默认安装会迁移本机的 Vibrancy Continued 扩展、用户配色和透明补丁。当前快照使用 Pale Fire 主题，编辑器背景为 `#1e1e1ecc`（80% 不透明）。安装器将补丁中指向 `/usr/share/code` 的运行时路径改为相对路径，让迁移后的 VS Code 从自身目录加载透明组件。打包前请确保源电脑已经启用 Vibrancy Continued。
+
+如果目标机已经用旧版脚本安装过本项目的 VS Code，完全退出 VS Code 后，在新版项目目录运行以下命令，再从应用菜单打开 VS Code。
+
+```bash
+bash install.sh --repair-vscode-transparency
+```
+
+单独修复只备份并更新 `/opt/manjaro-app-bootstrap/vscode` 下的加载路径，保留用户设置，无需重新复制安装包。若窗口仍不透明，请检查目标机是否启用了桌面合成。
+
 ### Clash Club 更新和虚拟网卡（TUN）
 
 旧版迁移脚本把 Clash Club 解压到 `/opt/manjaro-app-bootstrap/clash-club`，只对该副本的 Concord 做一次 `setcap`。对应的原生包提供 `clash-helper.service` 和 pacman 钩子，负责在安装或升级后给 `/usr/lib/clash-club/resources/sidecar/concord` 设置 `cap_net_admin,cap_net_raw`。新版迁移脚本用 pacman 安装该包，检查权限是否实际生效，并备份仍指向旧 `/opt` 路径的项目菜单入口和命令。用户配置和订阅保留。

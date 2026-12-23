@@ -4,6 +4,7 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$project_dir/scripts/apps.sh"
 source "$project_dir/scripts/menu.sh"
 source "$project_dir/scripts/clash-club.sh"
+source "$project_dir/scripts/vscode.sh"
 load_selection
 if (( $# )); then
   case "$1" in
@@ -29,6 +30,7 @@ for id in "${archives[@]}"; do
   source_dir="${sources[$id]}"
   [[ -d $source_dir ]] || die "Missing source: $source_dir"
   [[ -x "$source_dir/${executables[$id]}" ]] || die "Missing executable: $source_dir/${executables[$id]}"
+  if [[ $id == vscode ]]; then check_vscode_transparency_source "$source_dir"; fi
   if [[ -n ${packaged_icons[$id]:-} ]]; then
     [[ -s "$source_dir/${packaged_icons[$id]}" ]] || die "Missing icon in $source_dir"
   else
