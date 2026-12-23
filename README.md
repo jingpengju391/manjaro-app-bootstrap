@@ -5,6 +5,9 @@
 **仅克隆或拉取 Git 仓库无法完整安装。** Git 中的 `assets/` 只有校验清单。请在存有应用快照的源电脑进入项目目录，以普通用户运行：
 
 ```bash
+国内可以尝试这个源下载：
+sudo pacman-mirrors --api --url https://mirror.freedif.org/Manjaro/
+
 bash install.sh --export
 ```
 
