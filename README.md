@@ -1,15 +1,22 @@
 # Manjaro 十项软件迁移与安装
 
-将整个项目复制到目标电脑，以普通桌面用户运行：
+### 首次迁移
+
+**仅克隆或拉取 Git 仓库无法完整安装。** Git 中的 `assets/` 只有校验清单。请在存有应用快照的源电脑进入项目目录，以普通用户运行：
 
 ```bash
-国内可以尝试这个源下载：
-sudo pacman-mirrors --api --url https://mirror.freedif.org/Manjaro/
-
-bash install.sh
+bash install.sh --export
 ```
 
-支持 x86_64 Manjaro stable/testing/unstable。安装时联网完整升级系统并安装输入法和依赖，需要 sudo 密码。九个应用已打包，无需重新 clone 或编译。Clash Party 默认禁用，安装器只处理已启用的软件。
+把项目根目录生成的 **`manjaro-app-bootstrap.run`** 复制到目标机。它含脚本、图标、已启用的应用快照和个人配置，请勿公开上传。目标机无需克隆仓库。关闭待迁移的应用，进入文件所在目录，以普通桌面用户运行：
+
+```bash
+bash manjaro-app-bootstrap.run
+```
+
+安装器在用户主目录临时解包并自动校验，退出时清理临时目录。只验证可运行 `bash manjaro-app-bootstrap.run --check`。若已复制整个项目（含完整的 `assets/`），仍可使用 `bash install.sh`。仅修复以前迁移过的 VS Code 透明效果，直接在项目目录运行 `bash install.sh --repair-vscode-transparency`，无需安装包。
+
+支持 x86_64 Manjaro stable/testing/unstable。安装时联网完整升级系统并安装输入法和依赖，需要 sudo 密码。Clash Party 默认禁用，安装器只处理已启用的软件。
 
 | 软件 ID | 软件 | 来源 |
 | --- | --- | --- |

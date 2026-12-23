@@ -1,2 +1,5 @@
 /assets/*
 !/assets/SHA256SUMS
+
+/manjaro-app-bootstrap.run
+/.manjaro-app-bootstrap.run.*
