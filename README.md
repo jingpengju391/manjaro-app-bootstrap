@@ -111,11 +111,18 @@ journalctl -u clash-helper.service -b --no-pager
 只从源码目录重新构建并更新迁移项目里的 Clash Club 包，不会重打包其他软件。
 
 ```bash
-bash scripts/pack-clash-club.sh
-bash install.sh --clash-club-only --check
+bash scripts/pack-clash-club.sh && bash install.sh --clash-club-only --check
 ```
 
-源码目录默认是 `~/Documents/workspaces/clash-club-nsh`，可用 `CLASH_CLUB_PROJECT` 指定。需要源码项目已准备好的原生资源和构建工具。迁移时一并复制 `assets/clash-club.pkg.tar.zst`，二进制仍遵循项目 `assets/` 的 Git 忽略规则。
+要同时导出完整安装器，用 `&&` 让导出只在打包成功后运行。单独运行 `--export` 会使用现有快照。
+
+```bash
+bash scripts/pack-clash-club.sh && bash install.sh --export
+```
+
+源码目录默认是 `~/Documents/workspaces/clash-club-nsh`，可用 `CLASH_CLUB_PROJECT` 指定。需要源码项目已准备好的原生资源和构建工具。脚本通过 `NSH_DIST_DIR` 将本次构建输出到独立临时目录，自动识别并校验唯一的原生包。版本号和发行号变化时无需改脚本，源码目录中已有的 `dist/native` 产物保持不变。
+
+打包成功后会更新 `assets/clash-club.pkg.tar.zst` 和 `assets/SHA256SUMS`。Git 只跟踪校验清单。手动迁移时请一并复制安装包和清单。
 
 迁移 Fcitx5 配置/词库、VS Code 设置/快捷键/代码片段/扩展、Typora 用户设置/主题。绝对路径及扩展依赖的外部工具可能需要调整。Chrome、Termius、ChatGPT 和 Clash Club 需在目标机重新确认登录或订阅；不打包账号数据库、SSH 私钥、浏览器用户资料、Clash Party 配置/订阅或 Clash Club 配置/订阅。修改版功能和新系统兼容性需要实际启动验证。
 
